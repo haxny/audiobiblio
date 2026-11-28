@@ -107,3 +107,15 @@ def test_non_music_target_keeps_audiobook_naming(db_session, episode_factory):
     ep = _kulata_episode(db_session, episode_factory, content_class="BOOK")
     p = build_paths_for_episode(ep, work=ep.work)
     assert "/media/music" not in str(p["base_dir"])
+
+
+def test_genre_is_music_never_audiobook(db_session, episode_factory, monkeypatch, tmp_path):
+    from audiobiblio.library.pipelines import postprocess
+    ep = _kulata_episode(db_session, episode_factory)
+    ep.work.series.program.genre = None
+    ep.work.series.program.station.code = "CRo2"
+    seen = {}
+    monkeypatch.setattr(postprocess, "write_tags",
+                        lambda path, album, track: seen.update(album=album))
+    postprocess.tag_audio(tmp_path / "x.m4a", ep, ep.work, force=True)
+    assert seen["album"]["genre"] == "Folk; CRo2"

@@ -66,6 +66,20 @@ def is_review_program(program) -> bool:
         return False
 
 
+REVIEW_PROGRAM_GENRE = {"kulata-muzika": "Folk"}
+
+
+def review_genre(program) -> str:
+    """Music genre tag, e.g. 'Folk; CRo2' (same shape as 'Oldies; CRo2').
+    Never falls back to the audiobook default."""
+    url = (getattr(program, "url", None) or "").lower()
+    label = (getattr(program, "genre", None) or "").strip()
+    if not label:
+        label = next((g for slug, g in REVIEW_PROGRAM_GENRE.items() if slug in url), "")
+    code = getattr(getattr(program, "station", None), "code", None) or ""
+    return "; ".join(x for x in (_u(label), code) if x)
+
+
 def _u(s: str | None) -> str:
     return unidecode(s or "")
 
