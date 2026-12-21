@@ -42,6 +42,11 @@ log = structlog.get_logger()
 
 QUIET_DAYS = 14
 
+# Programs that read non-fiction: shelving is one-way and the subject folder
+# under eBOOKs.nonfiction cannot be told from the metadata yet, so they wait
+# in the working library instead of landing in fiction (user 2026-12-21).
+TOPIC_PENDING = {"radiokniha"}
+
 # normalized program name -> (destination root inside the container, layout)
 DESTINATIONS: dict[str, tuple[str, str]] = {
     "cetba na pokracovani": ("/media/fiction", "book"),
@@ -337,6 +342,17 @@ def run_auto_finalize(session: Session, dry_run: bool = False,
                           if e.published_at or _downloaded_at(e)), default=None)
             aged = newest is not None and newest <= now - timedelta(days=QUIET_DAYS)
         if not aged:
+            continue
+
+        gone = [e for e in eps if not any(
+            a.type == AssetType.AUDIO and a.file_path and Path(a.file_path).exists()
+            for a in e.assets)]
+        if gone:
+            # moved or deleted outside the app: shelving would split the book
+            note("MISSING-FILES", work, f"{len(gone)} dílů nemá soubor na disku")
+            continue
+        if _norm(program.name) in TOPIC_PENDING:
+            note("TOPIC", work, "literatura faktu: čeká na určení tématu v eBOOKs.nonfiction")
             continue
 
         root, layout = dest_cfg

@@ -1728,6 +1728,8 @@ LIBRARIAN_KINDS = {
     "AUTHOR-CHECK": "Ověřit autora (může to být redaktor pořadu)",
     "WAITING-METADATA": "Chybí interpret nebo autor",
     "WAITING-PARTS": "Čeká na další díly",
+    "MISSING-FILES": "Chybí soubory na disku",
+    "TOPIC": "Čeká na určení tématu (literatura faktu)",
     "BAD-DEST": "Chyba cílové cesty",
 }
 

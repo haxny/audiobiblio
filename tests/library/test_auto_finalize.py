@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -320,3 +321,18 @@ def test_narrator_taken_from_any_part_when_first_lacks_it(db_session, tmp_path, 
     report = af.run_auto_finalize(db_session, now=NOW)
     assert any("SHELVE" in r for r in report), report
     assert af.curated_destination(db_session, book)[0].name.endswith("(cte Petr Cteci, CRo 2026)")
+
+
+def test_missing_file_blocks_shelving(db_session, tmp_path, book):
+    asset = db_session.query(Asset).first()
+    Path(asset.file_path).unlink()
+    report = af.run_auto_finalize(db_session, now=NOW)
+    assert any(r.startswith("MISSING-FILES") for r in report)
+    assert not (tmp_path / "fiction").exists()
+
+
+def test_nonfiction_program_waits_for_topic(db_session, tmp_path, book, monkeypatch):
+    monkeypatch.setattr(af, "TOPIC_PENDING", {"cetba na pokracovani"})
+    report = af.run_auto_finalize(db_session, now=NOW)
+    assert any(r.startswith("TOPIC") for r in report)
+    assert not (tmp_path / "fiction").exists()
