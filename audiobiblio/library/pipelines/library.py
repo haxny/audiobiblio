@@ -25,8 +25,39 @@ def _slug(s: str, max_len: int = 0) -> str:
     return s or "_"
 
 
+# station codes as they appear in folder names
+_CODE_ALIAS = {"CRoPlus": "CRo+", "CRo Junior": "CRoJun", "CRoSever": "CRoUL"}
+# catch-all "stations": they say where a program was found, not who airs it
+_NO_STATION = {"mujrozhlas", "CRo-portal", "CRo-temata"}
+# programs that exist on one station only, whatever row they were filed under
+_FIXED_STATION = {"radiokniha": "CRo+"}
+_SUFFIX_RE = re.compile(r"^(.*?)\s*\((mujrozhlas|ext|cdwifi|CRo[^()]*)\)$")
+
+
+def _split_station(name: str) -> tuple[str, list[str]]:
+    """'Radiokniha (CRo+)' -> ('Radiokniha', ['CRo+']); '(CZ)' stays put."""
+    codes: list[str] = []
+    while m := _SUFFIX_RE.match(name):
+        name, codes = m.group(1), [m.group(2)] + codes
+    return name, codes
+
+
+def _existing_folder(base: str) -> str | None:
+    """The only library folder of this program, if there is exactly one."""
+    root = default_library_root()
+    if not root.is_dir():
+        return None
+    want = _slug(base).lower()
+    hits = [d.name for d in root.iterdir()
+            if d.is_dir() and _split_station(d.name)[0].lower() == want]
+    return hits[0] if len(hits) == 1 else None
+
+
 def build_program_folder(ep, work=None) -> str:
     """Return the program folder name for an episode: 'Program (StationCode)'.
+
+    One folder per program: a station code already in the program name is not
+    appended twice, and the catch-all stations never make a suffix.
 
     Extracted from build_paths_for_episode so that finalize.py can derive the
     program directory using a caller-supplied library root instead of the
@@ -40,13 +71,16 @@ def build_program_folder(ep, work=None) -> str:
 
     station_code = getattr(station, "code", None) or ""
     program_name = getattr(program, "name", None) or ""
-
-    if program_name and station_code:
-        return f"{_slug(program_name)} ({_slug(station_code)})"
-    elif program_name:
-        return _slug(program_name)
-    else:
+    if not program_name:
         return _slug(station_code) if station_code else "Unknown"
+
+    base, named = _split_station(program_name)
+    codes = [_CODE_ALIAS.get(c, c) for c in [*named, station_code] if c]
+    code = _FIXED_STATION.get(base.lower()) or next(
+        (c for c in codes if c not in _NO_STATION), None)
+    if code:
+        return f"{_slug(base)} ({_slug(code)})"
+    return _existing_folder(base) or _slug(base)
 
 
 def build_paths_for_episode(ep, work=None, info: dict | None = None) -> dict:
