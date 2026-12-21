@@ -24,7 +24,7 @@ from pathlib import Path
 
 import structlog
 
-from audiobiblio.core.config import MUSIC_PROGRAMS_DIR
+from audiobiblio.core.config import MUSIC_PROGRAMS_DIR, load_config
 from sqlalchemy import text as _sql_text
 from sqlalchemy.orm import Session, joinedload
 
@@ -234,6 +234,15 @@ def run_auto_finalize(session: Session, dry_run: bool = False,
             verdicts.append({"kind": kind, "work_id": work.id, "detail": detail,
                              "dest": str(dest) if dest else None})
 
+    if not dry_run:
+        # books waiting for a narrator get it from their station page first
+        from audiobiblio.library.station_credits import fill_station_credits
+        try:
+            log.info("station_credits", works=fill_station_credits(session))
+        except Exception as e:
+            session.rollback()
+            log.error("station_credits_error", error=str(e))
+
     # Candidate prefilter in SQL. Loading every Work with episodes+assets
     # joinedloaded pulled the whole DB (113k works / 140k episodes) into ORM
     # objects — an OOM bomb that killed the container each nightly run once
@@ -396,7 +405,7 @@ def run_auto_finalize(session: Session, dry_run: bool = False,
         import re as _re
         book_stem = (_re.sub(r"\s*\(cte .*\)$", "", dest.name)
                      if layout == "book" else None)
-        r = finalize_work(session, work, Path("/media/audiobooks"),
+        r = finalize_work(session, work, Path(load_config().library_dir),
                           dry_run=False, dest_dir_override=dest,
                           book_stem=book_stem)
         report.append(f"  moved={r.moved} errors={len(r.errors)}")

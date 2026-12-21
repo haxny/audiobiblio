@@ -34,7 +34,7 @@ from audiobiblio.core.time import utcnow
 
 log = structlog.get_logger()
 
-DEFAULT_ROOTS = ("/media/audiobooks", "/media/fiction", "/media/nonfiction")
+DEFAULT_ROOTS = ("/media/mujrozhlas", "/media/audiobooks", "/media/fiction", "/media/nonfiction")
 AUDIO_SUFFIXES = {".m4a", ".m4b", ".mp4", ".mp3", ".flac", ".ogg", ".opus"}
 _SKIP_DIRS = {"@eaDir", ".git", "#recycle"}
 _CHUNK = 64 * 1024

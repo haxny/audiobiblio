@@ -374,7 +374,9 @@ def upsert_from_item(session, *,
         session.add(series); session.flush()
 
     # Work
-    work_title = work_title or series_name
+    # One spelling per book: station headings differ only by non-breaking
+    # spaces and each variant became its own half-complete work.
+    work_title = " ".join((work_title or series_name).split())
     book_work = None
     if resolved is not None:
         work_title, book_work = _book_work_for(session, resolved, work_title,
@@ -391,7 +393,9 @@ def upsert_from_item(session, *,
             author = _ud(prefix_author)
         elif author:
             author = _ud(author)  # tag-bound => ASCII
-    work = book_work or session.query(Work).filter_by(series_id=series.id, title=work_title).first()
+    work = book_work or session.query(Work).filter(
+        Work.series_id == series.id,
+        func.replace(Work.title, "\xa0", " ") == work_title).first()
     if not work:
         work = Work(series_id=series.id, title=work_title, author=author)
         session.add(work); session.flush()

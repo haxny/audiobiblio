@@ -333,7 +333,7 @@ def _live_tick_job():
 
 
 OWNED_ROOTS = ("/media/fiction", "/media/nonfiction", "/media/ebooks/4kids", "/media/audiobooks",
-               MUSIC_PROGRAMS_DIR)
+               "/media/mujrozhlas", MUSIC_PROGRAMS_DIR)
 
 
 def _dup_review_job():
