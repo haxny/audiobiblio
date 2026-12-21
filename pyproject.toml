@@ -96,6 +96,7 @@ ignore_imports = [
   "audiobiblio.acquire.scheduler -> audiobiblio.library.pipelines.auto_finalize",
   # TODO: nightly tag-sync job; same cross-tier coupling — decouple via events with the rest
   "audiobiblio.acquire.scheduler -> audiobiblio.library.sync",
+  "audiobiblio.acquire.scheduler -> audiobiblio.library.changelog",
   # nightly shelf metadata.json repair (same scheduler coupling as auto-finalize)
   "audiobiblio.acquire.scheduler -> audiobiblio.library.shelf_audit",
   # nightly executor of the user's duplicate decisions (/dup-review); same coupling

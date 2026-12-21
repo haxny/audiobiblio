@@ -171,6 +171,11 @@ def read_tags(filename: str) -> Dict[str, Any]:
                 text = getattr(frame, "text", [])
                 if desc and text:
                     tags[desc.lower()] = str(text[0]) if isinstance(text, list) else str(text)
+            # the standard comment frame outranks a TXXX:Comment left over
+            comm = sorted((f for f in id3.getall("COMM") if not f.desc and f.text),
+                          key=lambda f: f.lang != "eng")
+            if comm:
+                tags["comment"] = str(comm[0].text[0])
         except (ID3NoHeaderError, Exception):
             pass
 

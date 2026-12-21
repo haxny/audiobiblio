@@ -159,6 +159,17 @@ def _follow_paths_job():
         from audiobiblio.core.db.session import get_session
         from audiobiblio.library import pathfollow
         s = get_session()
+        # what Cmdr logged goes first: it knows more than the disk walk can guess
+        try:
+            from audiobiblio.library import changelog
+            from audiobiblio.paths import get_dirs
+            done = changelog.apply_log(s, Path(changelog.LOG_DIR),
+                                       get_dirs()["data"] / "changelog-state.json")
+            log.info("changelog_done", applied=done.applied, unmatched=done.unmatched,
+                     bad=done.bad)
+        except Exception as exc:
+            s.rollback()
+            log.error("changelog_error", error=str(exc))
         fingerprinted = pathfollow.backfill_fingerprints(s, limit=FOLLOW_BACKFILL_PER_RUN)
         roots = [Path(r) for r in pathfollow.DEFAULT_ROOTS]
         rep = None

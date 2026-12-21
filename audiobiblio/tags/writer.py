@@ -43,6 +43,18 @@ def _set_txxx(id3: ID3, desc: str, value: str | None):
     id3.add(TXXX(encoding=1, desc=desc, text=str(value)))
 
 
+def _set_comment(id3: ID3, value: str | None):
+    """The comment is the standard COMM frame (as Cmdr writes it); the old
+    TXXX:Comment copy goes, so a file never carries two."""
+    if not value or str(value).strip() in ("", "n/a"):
+        return
+    for key, frame in list(id3.items()):
+        if (isinstance(frame, COMM) and not frame.desc and frame.lang == "eng") \
+                or (isinstance(frame, TXXX) and frame.desc == "Comment"):
+            del id3[key]
+    id3.add(COMM(encoding=1, lang="eng", desc="", text=str(value)))
+
+
 def _write_mp3(
     path: str,
     album_tags: Dict[str, Any],
@@ -93,7 +105,7 @@ def _write_mp3(
     _set_txxx(id3, "Translator", album_tags.get("translator"))
     _set_txxx(id3, "DiscNumber", album_tags.get("discnumber"))
     _set_txxx(id3, "Description", album_tags.get("description"))
-    _set_txxx(id3, "Comment", album_tags.get("comment"))
+    _set_comment(id3, album_tags.get("comment"))
     _set_txxx(id3, "www", album_tags.get("www"))
 
     if cover_path and cover_path.exists():
